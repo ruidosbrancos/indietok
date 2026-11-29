@@ -1,0 +1,48 @@
+/* 1. Keep the Reposts tab (repost-tab) visible against inline styles or CSS hiding */
+html:not(.indietok-disabled) [data-e2e="repost-tab"][style*="display: none"],
+html:not(.indietok-disabled) [data-e2e="repost-tab"][style*="display:none"] {
+  display: flex !important;
+}
+
+html:not(.indietok-disabled) [data-e2e="repost-tab"] {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* 2. Visually hide the broken DraftEditor while the native textarea is active */
+html:not(.indietok-disabled) [data-e2e="dm-new-input-editor"].tiktok-fixer-replaced {
+  position: relative !important;
+}
+
+html:not(.indietok-disabled) [data-e2e="dm-new-input-editor"].tiktok-fixer-replaced .DraftEditor-root {
+  display: none !important;
+}
+
+html.indietok-disabled .tiktok-fixer-dm-textarea {
+  display: none !important;
+}
+
+.tiktok-fixer-dm-textarea {
+  display: block;
+  width: 100%;
+  min-height: 20px;
+  max-height: 120px;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  caret-color: currentColor;
+}
+
+.tiktok-fixer-dm-textarea::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
