@@ -14,6 +14,8 @@ Ever deleted what you typed in TikTok DMs only to find out after hitting send th
 
 The DM box uses a Draft.js `contenteditable`, which keeps deleted text in React state even when the box looks empty. You clear a message, type something else, hit send, and it sends the old garbage mixed in unless you reload the page. indietok hides the broken input and puts a plain `<textarea>` on top of it, synced one-way to Draft.js, so Backspace actually deletes what you typed.
 
+Opening videos from DMs can also play two unmuted `<video>` elements at once (echoed audio). indietok keeps only the main visible player unmuted and pauses duplicates. The popup also includes a toggle to start videos unmuted when allowed by your browser.
+
 ## Install
 
 In Chrome, Edge, or Brave, open `chrome://extensions/`, turn on Developer mode, click Load unpacked, and select this folder.

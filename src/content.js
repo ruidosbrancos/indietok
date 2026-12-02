@@ -3,23 +3,27 @@
 
   const api = typeof browser !== 'undefined' ? browser : chrome;
   let isEnabled = true;
+  let startUnmuted = true;
 
-  function applyEnabledState(enabled) {
+  function applySettings(enabled, unmuted) {
     isEnabled = enabled;
+    startUnmuted = unmuted;
     document.documentElement.classList.toggle('indietok-disabled', !enabled);
-    window.dispatchEvent(new CustomEvent('indietok:toggle', { detail: { enabled } }));
+    window.dispatchEvent(new CustomEvent('indietok:toggle', { detail: { enabled, startUnmuted } }));
     if (enabled) {
       ensureRepostTabVisible();
     }
   }
 
-  api.storage?.local?.get({ enabled: true }, (res) => {
-    applyEnabledState(res?.enabled !== false);
+  api.storage?.local?.get({ enabled: true, startUnmuted: true }, (res) => {
+    applySettings(res?.enabled !== false, res?.startUnmuted !== false);
   });
 
   api.storage?.onChanged?.addListener((changes, area) => {
-    if (area === 'local' && 'enabled' in changes) {
-      applyEnabledState(changes.enabled.newValue !== false);
+    if (area === 'local') {
+      const nextEnabled = 'enabled' in changes ? changes.enabled.newValue !== false : isEnabled;
+      const nextUnmuted = 'startUnmuted' in changes ? changes.startUnmuted.newValue !== false : startUnmuted;
+      applySettings(nextEnabled, nextUnmuted);
     }
   });
 
