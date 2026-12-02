@@ -412,6 +412,17 @@
   );
 
   document.addEventListener(
+    'playing',
+    (event) => {
+      if (event.target instanceof HTMLVideoElement) {
+        tryUnmuteVideo(event.target);
+        enforceSingleUnmutedMedia(event.target);
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
     'volumechange',
     (event) => {
       if (event.target instanceof HTMLMediaElement && !event.target.paused && !event.target.muted) {
