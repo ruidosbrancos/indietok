@@ -2,9 +2,6 @@
   'use strict';
 
   let isEnabled = true;
-  let startUnmuted = true;
-  let userMuted = false;
-  let pendingGestureUnmute = false;
 
   const DM_EDITOR_CONTAINER = '[data-e2e="dm-new-input-editor"]';
   const DM_TEXTBOX_SELECTOR = '.public-DraftEditor-content[contenteditable="true"][role="textbox"]';
@@ -282,82 +279,8 @@
 
   window.addEventListener('indietok:toggle', (event) => {
     isEnabled = event.detail?.enabled !== false;
-    if (typeof event.detail?.startUnmuted === 'boolean') {
-      startUnmuted = event.detail.startUnmuted;
-    }
     scanForDmEditors();
-    if (isEnabled && startUnmuted && !userMuted) {
-      for (const v of document.querySelectorAll('video')) {
-        if (!v.paused && v.muted && getVisibleMediaArea(v) > 0) {
-          tryUnmuteVideo(v);
-        }
-      }
-    }
   });
-
-  function tryUnmuteVideo(video) {
-    if (!isEnabled || !startUnmuted || userMuted) return;
-    if (!(video instanceof HTMLVideoElement) || !video.muted) return;
-    if (getVisibleMediaArea(video) <= 0) return;
-
-    const wasPlaying = !video.paused;
-    video.muted = false;
-    if (video.volume === 0) {
-      video.volume = 1;
-    }
-
-    if (wasPlaying) {
-      // If browser autoplay policy blocked unmuted playback before a user gesture,
-      // restore muted playback and wait for the first click/keypress to unmute.
-      queueMicrotask(() => {
-        if (video.paused) {
-          video.muted = true;
-          pendingGestureUnmute = true;
-          video.play().catch(() => {});
-        } else {
-          pendingGestureUnmute = false;
-          enforceSingleUnmutedMedia(video);
-        }
-      });
-    } else {
-      enforceSingleUnmutedMedia(video);
-    }
-  }
-
-  // Respect manual user mute/unmute clicks
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target) return;
-      if (target.closest('[data-e2e*="sound"], [data-e2e*="mute"], [aria-label*="Mute"], [aria-label*="Silenciar"], [aria-label*="Mudo"], [aria-label*="Unmute"], [aria-label*="Ativar som"]')) {
-        setTimeout(() => {
-          const activeVideo = Array.from(document.querySelectorAll('video')).find(
-            (v) => !v.paused && getVisibleMediaArea(v) > 0
-          );
-          if (activeVideo) {
-            userMuted = activeVideo.muted;
-          }
-        }, 50);
-      }
-    },
-    true
-  );
-
-  function handleFirstGestureUnmute() {
-    if (!pendingGestureUnmute || !isEnabled || !startUnmuted || userMuted) return;
-    pendingGestureUnmute = false;
-    for (const v of document.querySelectorAll('video')) {
-      if (!v.paused && v.muted && getVisibleMediaArea(v) > 0) {
-        v.muted = false;
-        if (v.volume === 0) v.volume = 1;
-        enforceSingleUnmutedMedia(v);
-      }
-    }
-  }
-
-  document.addEventListener('pointerdown', handleFirstGestureUnmute, true);
-  document.addEventListener('keydown', handleFirstGestureUnmute, true);
 
   // Prevent duplicate/echoed audio when TikTok plays two videos simultaneously (e.g. DM preview + modal)
   function getVisibleMediaArea(media) {
@@ -402,20 +325,6 @@
     'play',
     (event) => {
       if (event.target instanceof HTMLMediaElement) {
-        if (event.target instanceof HTMLVideoElement) {
-          tryUnmuteVideo(event.target);
-        }
-        enforceSingleUnmutedMedia(event.target);
-      }
-    },
-    true
-  );
-
-  document.addEventListener(
-    'playing',
-    (event) => {
-      if (event.target instanceof HTMLVideoElement) {
-        tryUnmuteVideo(event.target);
         enforceSingleUnmutedMedia(event.target);
       }
     },
