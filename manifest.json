@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "indietok",
-  "version": "0.2",
+  "version": "0.2.1",
   "description": "Fixes TikTok Web's most infuriating desktop bugs: disappearing Reposts tab and broken Draft.js DM input.",
   "permissions": ["storage"],
   "icons": {
