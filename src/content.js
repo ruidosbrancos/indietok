@@ -30,9 +30,22 @@
   let wasOnRepostTab = false;
   let pendingRepostRestore = false;
   let lastUrl = location.href;
+  let restoreTimers = [];
+
+  function clearRestoreTimers() {
+    for (const id of restoreTimers) {
+      clearTimeout(id);
+    }
+    restoreTimers = [];
+  }
 
   function isVideoUrl(url) {
     return /\/(video|photo)\/\d+/.test(url);
+  }
+
+  function getProfileKey(url) {
+    const match = url.match(/\/@([^/?#]+)/);
+    return match ? match[1].toLowerCase() : '';
   }
 
   function isRepostTabSelected() {
@@ -41,7 +54,7 @@
   }
 
   function updateTabMemory() {
-    if (isVideoUrl(location.href)) return;
+    if (isVideoUrl(location.href) || pendingRepostRestore) return;
     if (isRepostTabSelected()) {
       wasOnRepostTab = true;
     } else if (document.querySelector(`${OTHER_TABS_SELECTOR}[aria-selected="true"]`)) {
@@ -78,23 +91,24 @@
     if (!tab) return;
 
     if (tab.getAttribute('aria-selected') !== 'true') {
-      console.info('[TikTok Fixer] restoring repost-tab selection');
       tab.click();
-      tab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
     }
   }
 
   function scheduleRepostTabChecks() {
+    clearRestoreTimers();
     tryRestoreRepostTab();
     requestAnimationFrame(tryRestoreRepostTab);
-    setTimeout(tryRestoreRepostTab, 50);
-    setTimeout(tryRestoreRepostTab, 150);
-    setTimeout(tryRestoreRepostTab, 350);
-    setTimeout(tryRestoreRepostTab, 700);
-    setTimeout(() => {
-      tryRestoreRepostTab();
-      pendingRepostRestore = false;
-    }, 1500);
+    for (const delay of [50, 150, 350, 700, 1200]) {
+      restoreTimers.push(setTimeout(tryRestoreRepostTab, delay));
+    }
+    restoreTimers.push(
+      setTimeout(() => {
+        tryRestoreRepostTab();
+        pendingRepostRestore = false;
+        restoreTimers = [];
+      }, 2000)
+    );
   }
 
   function handleUrlChange() {
@@ -103,21 +117,26 @@
 
     const wasVideo = isVideoUrl(lastUrl);
     const isVideo = isVideoUrl(currentUrl);
+    const prevProfile = getProfileKey(lastUrl);
+    const nextProfile = getProfileKey(currentUrl);
     lastUrl = currentUrl;
 
     if (!wasVideo && isVideo) {
+      clearRestoreTimers();
       if (wasOnRepostTab || isRepostTabSelected()) {
+        wasOnRepostTab = true;
         pendingRepostRestore = true;
-        console.info('[TikTok Fixer] video opened from repost-tab, will restore on close');
       }
     } else if (wasVideo && !isVideo) {
-      console.info('[TikTok Fixer] returned from video, pendingRepostRestore=', pendingRepostRestore, 'wasOnRepostTab=', wasOnRepostTab);
       if (wasOnRepostTab) {
         pendingRepostRestore = true;
       }
       scheduleRepostTabChecks();
     } else {
-      wasOnRepostTab = false;
+      clearRestoreTimers();
+      if (prevProfile !== nextProfile) {
+        wasOnRepostTab = false;
+      }
       pendingRepostRestore = false;
       scheduleRepostTabChecks();
     }
@@ -134,6 +153,8 @@
         return;
       }
       if (target.closest(OTHER_TABS_SELECTOR)) {
+        clearRestoreTimers();
+        pendingRepostRestore = false;
         wasOnRepostTab = false;
         return;
       }
@@ -141,6 +162,17 @@
         if (wasOnRepostTab) {
           pendingRepostRestore = true;
         }
+        scheduleRepostTabChecks();
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && isVideoUrl(location.href) && wasOnRepostTab) {
+        pendingRepostRestore = true;
         scheduleRepostTabChecks();
       }
     },
